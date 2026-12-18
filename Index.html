@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Habit</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Habit">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#27272a">
+<style>
+:root{--bg:#27272a;--fg:#f4f4f5;--mut:#a1a1aa;--cell:#3f3f46;--acc:#30d158;--on:#04210e;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px);-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--fg);font:16px -apple-system,system-ui,"Helvetica Neue",Arial,sans-serif}
+main{max-width:460px;margin:0 auto;padding:28px 24px 48px;overflow-x:hidden}
+.num{font-family:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;font-weight:200;font-variant-numeric:tabular-nums;user-select:none}
+#date{font-size:clamp(96px,34vw,150px);line-height:.9;letter-spacing:-.05em;margin:0 0 0 -6px}
+#date b{font-weight:inherit}
+#date span{color:var(--mut)}
+nav{display:flex;gap:22px;margin:18px 0 26px}
+nav button{flex:none;padding:6px 0;border-radius:0;background:none;color:var(--mut);font-weight:500;border-bottom:2px solid transparent}
+nav button.on{color:var(--fg);border-bottom-color:var(--acc)}
+#pager{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -24px}
+#pager::-webkit-scrollbar{display:none}
+.pg{flex:0 0 100%;box-sizing:border-box;padding:0 24px;scroll-snap-align:start}
+#t{font-size:clamp(48px,15vw,68px);line-height:1;letter-spacing:-.03em;margin:0 0 18px -2px}
+.bar{height:3px;border-radius:2px;background:var(--cell);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc)}
+.row{display:flex;gap:10px;margin:22px 0 36px}
+button{flex:1;font:inherit;font-weight:600;padding:16px 12px;border:0;border-radius:999px;background:var(--cell);color:var(--fg);touch-action:manipulation}
+button.p{background:var(--acc);color:var(--on)}
+button:disabled{opacity:.65}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.ring{display:block;flex:none;width:136px;height:136px;margin:4px 0 14px;padding:0;border:2px solid var(--cell);background:none;color:var(--cell);font-size:60px;font-weight:200;line-height:1}
+.ring.on{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.cap{margin:0 0 36px;color:var(--mut)}
+.grid{display:grid;grid-template-rows:repeat(7,auto);grid-auto-flow:column;gap:3px}
+.d{font-size:9px;color:var(--mut);align-self:center;padding-right:6px}
+.c{position:relative;aspect-ratio:1;border-radius:3px;background:var(--cell)}
+.c::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--acc);opacity:var(--p,0)}
+.c.f{opacity:.35}
+.c.t{outline:1.5px solid var(--fg);outline-offset:1px}
+.info{margin:16px 0 0;font-size:14px;color:var(--mut);min-height:1.4em}
+#verse{margin-top:44px;padding-top:22px;border-top:1px solid var(--cell)}
+#vt{margin:0 0 10px;font:italic 18px/1.5 ui-serif,"New York",Georgia,serif}
+#vr{font-size:13px;color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+  <div id="date" class="num"><b id="dd">00</b> <span id="dm">00</span></div>
+  <nav><button class="on">3 Std.</button><button>Gym</button></nav>
+  <div id="pager">
+    <section class="pg">
+      <div id="t" class="num">3:00:00</div>
+      <div class="bar"><i id="b"></i></div>
+      <div class="row"><button id="go" class="p">Start</button><button id="rs">Zurücksetzen</button></div>
+      <div id="g0" class="grid"></div>
+      <p id="i0" class="info"></p>
+    </section>
+    <section class="pg">
+      <button id="chk" class="ring">✓</button>
+      <p id="gs" class="cap"></p>
+      <div id="g1" class="grid"></div>
+      <p id="i1" class="info"></p>
+    </section>
+  </div>
+  <footer id="verse"><p id="vt"></p><div id="vr"></div></footer>
+</main>
+<script>
+const GOAL=10800,W=20,KEY='habit3h',$=i=>document.getElementById(i);
+const V=[
+["Siehe, ich habe dir geboten, daß du getrost und freudig seiest. Laß dir nicht grauen und entsetze dich nicht; denn der HERR, dein Gott, ist mit dir in allem, was du tun wirst.","Josua 1,9"],
+["Fürchte dich nicht, ich bin mit dir; weiche nicht, denn ich bin dein Gott; ich stärke dich, ich helfe dir auch, ich halte dich durch die rechte Hand meiner Gerechtigkeit.","Jesaja 41,10"],
+["Ich vermag alles durch den, der mich mächtig macht, Christus.","Philipper 4,13"],
+["Der HERR ist mein Hirte, mir wird nichts mangeln.","Psalm 23,1"],
+["Verlaß dich auf den HERRN von ganzem Herzen, und verlaß dich nicht auf deinen Verstand.","Sprüche 3,5"],
+["Die auf den HERRN harren, kriegen neue Kraft, daß sie auffahren mit Flügeln wie Adler, daß sie laufen und nicht matt werden, daß sie wandeln und nicht müde werden.","Jesaja 40,31"],
+["Ist Gott für uns, wer mag wider uns sein?","Römer 8,31"],
+["Meine Hilfe kommt vom HERRN, der Himmel und Erde gemacht hat.","Psalm 121,2"],
+["Gott hat uns nicht gegeben den Geist der Furcht, sondern der Kraft und der Liebe und der Zucht.","2. Timotheus 1,7"],
+["Lasset uns aber Gutes tun und nicht müde werden; denn zu seiner Zeit werden wir auch ernten ohne Aufhören.","Galater 6,9"],
+["Seid fest, unbeweglich und nehmet immer zu in dem Werk des Herrn, sintemal ihr wisset, daß eure Arbeit nicht vergeblich ist in dem Herrn.","1. Korinther 15,58"],
+["Alles, was ihr tut, das tut von Herzen als dem Herrn und nicht den Menschen.","Kolosser 3,23"],
+["Befiehl dem HERRN deine Werke, so werden deine Anschläge fortgehen.","Sprüche 16,3"],
+["Befiehl dem HERRN deine Wege und hoffe auf ihn; er wird’s wohlmachen.","Psalm 37,5"],
+["Der HERR ist mein Licht und mein Heil; vor wem sollte ich mich fürchten?","Psalm 27,1"],
+["Gott ist unsre Zuversicht und Stärke, eine Hilfe in den großen Nöten, die uns getroffen haben.","Psalm 46,2"],
+["Dies ist der Tag, den der HERR macht; laßt uns freuen und fröhlich darin sein.","Psalm 118,24"],
+["Die Güte des HERRN ist’s, daß wir nicht gar aus sind; seine Barmherzigkeit hat noch kein Ende, sondern sie ist alle Morgen neu, und deine Treue ist groß.","Klagelieder 3,22-23"],
+["Seid getrost und unverzagt, fürchtet euch nicht und laßt euch nicht vor ihnen grauen; denn der HERR, dein Gott, wird selber mit dir wandeln und wird die Hand nicht abtun noch dich verlassen.","5. Mose 31,6"],
+["Dein Wort ist meines Fußes Leuchte und ein Licht auf meinem Wege.","Psalm 119,105"],
+["Fürchte dich nicht, denn ich habe dich erlöst; ich habe dich bei deinem Namen gerufen; du bist mein!","Jesaja 43,1"],
+["Darum sorget nicht für den andern Morgen; denn der morgende Tag wird für das Seine sorgen.","Matthäus 6,34"],
+["Ein Gerechter fällt siebenmal und steht wieder auf.","Sprüche 24,16"],
+["Seid fröhlich in Hoffnung, geduldig in Trübsal, haltet an am Gebet.","Römer 12,12"],
+["In der Welt habt ihr Angst; aber seid getrost, ich habe die Welt überwunden.","Johannes 16,33"],
+["Wirf dein Anliegen auf den HERRN; der wird dich versorgen.","Psalm 55,23"],
+["Kommet her zu mir alle, die ihr mühselig und beladen seid; ich will euch erquicken.","Matthäus 11,28"],
+["Seid getrost und unverzagt alle, die ihr des HERRN harret!","Psalm 31,25"],
+["Denn ich weiß wohl, was ich für Gedanken über euch habe, spricht der HERR: Gedanken des Friedens und nicht des Leides.","Jeremia 29,11"]
+];
+let S={log:{},gym:{},run:false,last:0},sel=[null,null],built='',rt=0;
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+S.log=S.log||{};S.gym=S.gym||{};
+const pad=n=>String(n).padStart(2,'0');
+const dk=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const pr=s=>s>0?.18+.82*Math.min(s/GOAL,1):0;
+const lab=q=>{const p=q.split('-');return new Date(+p[0],p[1]-1,+p[2]).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'})};
+
+function grid(id,n,s,t){
+  const g=$(id);g.innerHTML='';g.style.gridTemplateColumns='auto repeat('+W+',1fr)';
+  ['Mo','','Mi','','Fr','',''].forEach(x=>{const e=document.createElement('div');e.className='d';e.textContent=x;g.appendChild(e)});
+  for(let i=0;i<W*7;i++){
+    const d=new Date(s);d.setDate(s.getDate()+i);
+    const k=dk(d),e=document.createElement('div');
+    e.className='c'+(d>t?' f':'')+(k===dk(t)?' t':'');
+    e.dataset.k=k;e.onclick=()=>{sel[n]=k;render()};
+    g.appendChild(e);
+  }
+}
+function build(){
+  const t=new Date();t.setHours(12,0,0,0);
+  const s=new Date(t);s.setDate(t.getDate()-(t.getDay()+6)%7-7*(W-1));
+  grid('g0',0,s,t);grid('g1',1,s,t);
+  const v=V[Math.floor((t-new Date(t.getFullYear(),0,0))/864e5)%V.length];
+  $('vt').textContent='„'+v[0]+'“';$('vr').textContent=v[1]+' (Luther 1912)';
+  built=dk(t);
+}
+function render(){
+  const n=new Date(),k=dk(n);
+  if(built!==k)build();
+  $('dd').textContent=pad(n.getDate());$('dm').textContent=pad(n.getMonth()+1);
+  const done=S.log[k]||0,left=Math.max(0,Math.ceil(GOAL-done)),fin=done>=GOAL;
+  $('t').textContent=Math.floor(left/3600)+':'+pad(Math.floor(left%3600/60))+':'+pad(left%60);
+  $('b').style.width=Math.min(done/GOAL*100,100)+'%';
+  const go=$('go');go.disabled=fin;
+  go.textContent=fin?'Geschafft ✓':S.run?'Pause':done>0?'Weiter':'Start';
+  document.querySelectorAll('#g0 .c').forEach(e=>e.style.setProperty('--p',pr(S.log[e.dataset.k]||0)));
+  document.querySelectorAll('#g1 .c').forEach(e=>e.style.setProperty('--p',S.gym[e.dataset.k]?1:0));
+  const q=sel[0]||k,s=Math.round(S.log[q]||0),r=sel[1]||k,y=!!S.gym[k];
+  $('i0').textContent=lab(q)+': '+Math.floor(s/3600)+' h '+pad(Math.floor(s%3600/60))+' min';
+  $('i1').textContent=lab(r)+': '+(S.gym[r]?'im Gym':'nicht im Gym');
+  $('chk').classList.toggle('on',y);
+  $('gs').textContent=y?'Heute im Gym gewesen':'Heute noch nicht im Gym';
+}
+function tick(){
+  const n=Date.now(),k=dk(new Date(n));
+  if(S.run){
+    if(!S.last)S.last=n;
+    S.log[k]=Math.min(GOAL,(S.log[k]||0)+Math.max(0,(n-S.last)/1000));
+    S.last=n;
+    if(S.log[k]>=GOAL)S.run=false;
+    save();
+  }
+  render();
+}
+$('go').onclick=()=>{
+  tick();
+  if((S.log[dk(new Date())]||0)>=GOAL)return;
+  S.run=!S.run;S.last=Date.now();save();render();
+};
+$('rs').onclick=()=>{
+  const b=$('rs');
+  if(!rt){b.textContent='Wirklich? Nochmal tippen';rt=setTimeout(()=>{rt=0;b.textContent='Zurücksetzen'},3000);return}
+  clearTimeout(rt);rt=0;b.textContent='Zurücksetzen';
+  S.run=false;S.log[dk(new Date())]=0;save();render();
+};
+$('chk').onclick=()=>{
+  const k=dk(new Date());
+  if(S.gym[k])delete S.gym[k];else S.gym[k]=1;
+  save();render();
+};
+const pg=$('pager'),tb=document.querySelectorAll('nav button');
+tb.forEach((b,i)=>b.onclick=()=>pg.scrollTo({left:i*pg.clientWidth,behavior:'smooth'}));
+pg.addEventListener('scroll',()=>{
+  const i=Math.round(pg.scrollLeft/pg.clientWidth);
+  tb.forEach((b,j)=>b.classList.toggle('on',j===i));
+},{passive:true});
+setInterval(tick,250);
+document.addEventListener('visibilitychange',tick);
+tick();
+</script>
+</body>
+</html>
